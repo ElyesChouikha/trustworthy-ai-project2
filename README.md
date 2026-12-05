@@ -47,10 +47,11 @@ All numbers are also in `outputs/results_test.json`.
 
 ## How to run
 
-From the repository root, install the exact library versions of the official run:
+From the repository root, install the exact library versions of the official run. The second line installs Jupyter, which you need to open the notebook; skip it if you already have Jupyter or VS Code with the Python and Jupyter extensions.
 
 ```bash
 pip install -r requirements.txt
+pip install jupyter
 ```
 
 Then open `combined_notebook.ipynb` and choose *Run All*. It runs the whole pipeline in about half a minute of compute on a laptop CPU. It also works in Google Colab, where the first cell clones this repository before anything else.

@@ -47,19 +47,20 @@ All numbers are also in `outputs/results_test.json`.
 
 ## How to run
 
-From the repository root:
+From the repository root, install the exact library versions of the official run:
 
 ```bash
 pip install -r requirements.txt
-python get_data.py          # shared features + CIFAR-10 archive from Dropbox (files already present are skipped)
 ```
 
-Then open `combined_notebook.ipynb` and choose *Run All*. It runs the whole pipeline in about half a minute of compute on a laptop CPU. It also works in Google Colab: the first cell clones this repository and runs `get_data.py` there.
+Then open `combined_notebook.ipynb` and choose *Run All*. It runs the whole pipeline in about half a minute of compute on a laptop CPU. It also works in Google Colab, where the first cell clones this repository before anything else.
 
-`get_data.py` downloads three files, which are not in git because they are large:
+The notebook's first cell runs `get_data.py`, so the data is downloaded automatically; you only need to run `python get_data.py` yourself if you want to download it in advance. It fetches three files into the right folders, skips any that are already there, and checks them:
 
-- `features/train.npy` (50,000 × 512) and `features/test.npy` (10,000 × 512): ResNet-18 features, extracted once and shared so every model uses exactly the same inputs
-- `data/cifar-10-python.tar.gz`: a copy of the official CIFAR-10 archive (checked against the official MD5 checksum `c58f30108f718f92721af3b95e74349a`), used for the labels and for showing images
+- `features/train.npy` (50,000 × 512) and `features/test.npy` (10,000 × 512): the ResNet-18 features, extracted once and shared, so every model uses exactly the same inputs and nobody has to rerun the ResNet.
+- `data/cifar-10-python.tar.gz`: a copy of the official CIFAR-10 archive, used for the labels and for showing images. It is checked against the official MD5 checksum `c58f30108f718f92721af3b95e74349a`, so it is byte-for-byte the original.
+
+All three are hosted on Dropbox. The training features (102 MB) are over GitHub's 100 MB file limit, and datasets should not be committed to the repository anyway. The CIFAR-10 archive is mirrored because the original server at the University of Toronto is very slow: downloading the 170 MB archive from it took over 10 minutes for us.
 
 The features were extracted in `first_baseline_run.ipynb` (Cell 3): torchvision's `ResNet18_Weights.IMAGENET1K_V1` with the final layer removed, images resized from 32 × 32 to 224 × 224, ImageNet normalisation.
 

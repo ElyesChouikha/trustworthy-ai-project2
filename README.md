@@ -51,6 +51,7 @@ From the repository root, install the exact library versions of the official run
 
 ```bash
 pip install -r requirements.txt
+pip install jupyter
 ```
 
 Then open `combined_notebook.ipynb` and choose *Run All*. It runs the whole pipeline in about half a minute of compute on a laptop CPU. It also works in Google Colab, where the first cell clones this repository before anything else.

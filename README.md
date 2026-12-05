@@ -47,7 +47,7 @@ All numbers are also in `outputs/results_test.json`.
 
 ## How to run
 
-From the repository root, install the exact library versions of the official run:
+From the repository root, install the exact library versions of the official run. The second line installs Jupyter, which you need to open the notebook; skip it if you already have Jupyter or VS Code with the Python and Jupyter extensions.
 
 ```bash
 pip install -r requirements.txt

@@ -1,0 +1,277 @@
+{
+  "environment": {
+    "where": "local",
+    "machine": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "python": "3.14.8",
+    "torch": "2.11.0",
+    "numpy": "2.5.4",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.1",
+    "device": "cpu",
+    "seed": 0
+  },
+  "selected_mlp": {
+    "name": "MLP_256_dropout",
+    "epoch": 6,
+    "val_nll": 0.34026092290878296
+  },
+  "selected_C": 0.01,
+  "T": 1.2350163811742945,
+  "n_boot": 1000,
+  "table": [
+    {
+      "model": "MLP",
+      "n": 10000,
+      "accuracy": 0.883,
+      "ECE": 0.026343566558181167,
+      "ECE_low": 0.02241252758908659,
+      "ECE_high": 0.0327090281132993,
+      "NLL": 0.3564195723920001,
+      "Brier": 0.17350659749952002
+    },
+    {
+      "model": "MLP + temperature",
+      "n": 10000,
+      "accuracy": 0.883,
+      "ECE": 0.00927264589791724,
+      "ECE_low": 0.007463599511471305,
+      "ECE_high": 0.016396057763812442,
+      "NLL": 0.34440757815033546,
+      "Brier": 0.17162079581169185
+    },
+    {
+      "model": "Logistic regression",
+      "n": 10000,
+      "accuracy": 0.8746,
+      "ECE": 0.006898683855511056,
+      "ECE_low": 0.006399125504041658,
+      "ECE_high": 0.014643969236376632,
+      "NLL": 0.3651769506710225,
+      "Brier": 0.18131583173584778
+    },
+    {
+      "model": "Ensemble",
+      "n": 10000,
+      "accuracy": 0.8824,
+      "ECE": 0.008115417573195116,
+      "ECE_low": 0.007096172489672645,
+      "ECE_high": 0.015542446313618495,
+      "NLL": 0.34633113113843766,
+      "Brier": 0.17149119357643966
+    }
+  ],
+  "differences": [
+    {
+      "A": "MLP",
+      "B": "MLP + temperature",
+      "metric": "ECE",
+      "diff": 0.017070920660263927,
+      "low": 0.00895942422854121,
+      "high": 0.02150962389004347,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP",
+      "B": "MLP + temperature",
+      "metric": "NLL",
+      "diff": 0.012011994241664659,
+      "low": 0.008921925115728426,
+      "high": 0.015182575881827193,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP",
+      "B": "MLP + temperature",
+      "metric": "Brier",
+      "diff": 0.0018858016878281758,
+      "low": 0.0010819630861098634,
+      "high": 0.002761639299060168,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP",
+      "B": "Ensemble",
+      "metric": "ECE",
+      "diff": 0.01822814898498605,
+      "low": 0.011417586398488154,
+      "high": 0.02075968834864663,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP",
+      "B": "Ensemble",
+      "metric": "NLL",
+      "diff": 0.010088441253562452,
+      "low": 0.006132112308526784,
+      "high": 0.014500904911625994,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP",
+      "B": "Ensemble",
+      "metric": "Brier",
+      "diff": 0.002015403923080361,
+      "low": 0.0004334736990377613,
+      "high": 0.003706250929163738,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP + temperature",
+      "B": "Ensemble",
+      "metric": "ECE",
+      "diff": 0.001157228324722124,
+      "low": -0.0045414941485432,
+      "high": 0.005881958528130712,
+      "real_difference": "no (interval includes 0)"
+    },
+    {
+      "A": "MLP + temperature",
+      "B": "Ensemble",
+      "metric": "NLL",
+      "diff": -0.0019235529881022062,
+      "low": -0.00492779263771838,
+      "high": 0.0011874206993606523,
+      "real_difference": "no (interval includes 0)"
+    },
+    {
+      "A": "MLP + temperature",
+      "B": "Ensemble",
+      "metric": "Brier",
+      "diff": 0.00012960223525218528,
+      "low": -0.0012757648490670445,
+      "high": 0.001578198010476181,
+      "real_difference": "no (interval includes 0)"
+    },
+    {
+      "A": "MLP + temperature",
+      "B": "Logistic regression",
+      "metric": "ECE",
+      "diff": 0.002373962042406184,
+      "low": -0.004288196888548802,
+      "high": 0.006897672332424687,
+      "real_difference": "no (interval includes 0)"
+    },
+    {
+      "A": "MLP + temperature",
+      "B": "Logistic regression",
+      "metric": "NLL",
+      "diff": -0.020769372520687057,
+      "low": -0.0260510272153028,
+      "high": -0.01512983237633182,
+      "real_difference": "yes"
+    },
+    {
+      "A": "MLP + temperature",
+      "B": "Logistic regression",
+      "metric": "Brier",
+      "diff": -0.009695035924155937,
+      "low": -0.012541402107932881,
+      "high": -0.006538862997837894,
+      "real_difference": "yes"
+    }
+  ],
+  "risk_coverage": [
+    {
+      "model": "mlp",
+      "coverage": 0.25,
+      "accuracy": 0.9984,
+      "risk": 0.0016
+    },
+    {
+      "model": "mlp",
+      "coverage": 0.5,
+      "accuracy": 0.9928,
+      "risk": 0.0072
+    },
+    {
+      "model": "mlp",
+      "coverage": 0.75,
+      "accuracy": 0.9684,
+      "risk": 0.0316
+    },
+    {
+      "model": "mlp",
+      "coverage": 1.0,
+      "accuracy": 0.883,
+      "risk": 0.117
+    },
+    {
+      "model": "mlp_ts",
+      "coverage": 0.25,
+      "accuracy": 0.9984,
+      "risk": 0.0016
+    },
+    {
+      "model": "mlp_ts",
+      "coverage": 0.5,
+      "accuracy": 0.993,
+      "risk": 0.007
+    },
+    {
+      "model": "mlp_ts",
+      "coverage": 0.75,
+      "accuracy": 0.9690666666666666,
+      "risk": 0.030933333333333334
+    },
+    {
+      "model": "mlp_ts",
+      "coverage": 1.0,
+      "accuracy": 0.883,
+      "risk": 0.117
+    },
+    {
+      "model": "logreg",
+      "coverage": 0.25,
+      "accuracy": 0.9988,
+      "risk": 0.0012
+    },
+    {
+      "model": "logreg",
+      "coverage": 0.5,
+      "accuracy": 0.9884,
+      "risk": 0.0116
+    },
+    {
+      "model": "logreg",
+      "coverage": 0.75,
+      "accuracy": 0.9648,
+      "risk": 0.0352
+    },
+    {
+      "model": "logreg",
+      "coverage": 1.0,
+      "accuracy": 0.8746,
+      "risk": 0.1254
+    },
+    {
+      "model": "ens",
+      "coverage": 0.25,
+      "accuracy": 0.9984,
+      "risk": 0.0016
+    },
+    {
+      "model": "ens",
+      "coverage": 0.5,
+      "accuracy": 0.9902,
+      "risk": 0.0098
+    },
+    {
+      "model": "ens",
+      "coverage": 0.75,
+      "accuracy": 0.968,
+      "risk": 0.032
+    },
+    {
+      "model": "ens",
+      "coverage": 1.0,
+      "accuracy": 0.8824,
+      "risk": 0.1176
+    }
+  ],
+  "runtimes_seconds": {
+    "MLP grid (3 candidates x 20 epochs)": 6.750029000002542,
+    "Logistic regression grid (5 values of C)": 6.830647541995859,
+    "Test evaluation with bootstrap (1,000 resamples)": 9.085315999996965
+  }
+}

@@ -5,52 +5,124 @@
   <img align="right" src="assets/iai-logo.svg" alt="Institute of Artificial Intelligence logo" width="210">
 </picture>
 
-Project 2 for the Trustworthy AI seminar, winter 2026/27  
-Institute of Artificial Intelligence, TU Braunschweig  
-Group 2 · Anas Brahim, Bassem Khayati, and Elyes Chouikha
+Project 2 (uncertainty and calibration) for the Trustworthy AI seminar, winter 2026/27<br>
+Institute of Artificial Intelligence, TU Braunschweig<br>
+Group 2 · Anas Brahim, Bassem Khayati and Elyes Chouikha
 
-When a model says it's 90% sure, we'd like it to be right about 90% of the time on predictions like that. We're comparing a small MLP, logistic regression, and an ensemble that averages their probabilities. All three use the same CIFAR-10 images and the same 512 features per image from a frozen ResNet-18.
+**Question.** How well calibrated are an MLP, logistic regression and their ensemble on CIFAR-10 features, and how much does temperature scaling improve the MLP's calibration?
 
-## Where we are
+If a model says it is 90% sure, it should be right about 90% of the time on those predictions. We compare a small MLP, logistic regression, and an ensemble that averages their probabilities. All three use the same 512 features per image from a frozen ImageNet-pretrained ResNet-18. We then fit temperature scaling to the MLP and test every difference with a bootstrap.
 
-We ran the first baseline on 5,000 validation images with seed `0`.
+## Results (official test set, n = 10,000, seed 0)
 
-| Model | Accuracy | ECE ↓ | NLL ↓ | Brier ↓ |
-| --- | ---: | ---: | ---: | ---: |
-| MLP | 88.92% | 0.066 | 0.478 | 0.180 |
-| Logistic regression | 86.66% | 0.043 | 0.439 | 0.201 |
-| Ensemble | 89.02% | 0.030 | 0.382 | 0.171 |
+| Model | Accuracy | ECE [95% interval] | NLL | Brier |
+|---|---:|---:|---:|---:|
+| MLP | 0.883 | 0.026 [0.022, 0.033] | 0.356 | 0.174 |
+| MLP + temperature (T = 1.235) | 0.883 | 0.009 [0.007, 0.016] | 0.344 | 0.172 |
+| Logistic regression (C = 0.01) | 0.875 | 0.007 [0.006, 0.015] | 0.365 | 0.181 |
+| Ensemble (MLP + logistic regression, 50/50) | 0.882 | 0.008 [0.007, 0.016] | 0.346 | 0.171 |
 
-The ensemble got five more images right than the MLP. The bigger difference was the drop in ECE from 6.6% to 3.0%. We also found a case where both models called an automobile a truck and the ensemble was still 99.97% confident (CIFAR-10 training image `26288`). That's one example we're keeping for the error analysis.
+Lower is better for ECE, NLL and Brier. Intervals are bootstrap intervals over test examples (1,000 resamples, drawn once and reused for every model and comparison), so they describe evaluation variability, not training variability.
 
-Next we'll try a small grid of settings for both classifiers on validation. Once we've picked the models, we'll fit the MLP's temperature on the calibration split and compare all predictors on the official test set, including uncertainty estimates for the main differences. We're considering selective prediction for the extension, where we'd check how accuracy changes as we pass on more low-confidence images.
+**What we found**
 
-## Run it
+1. **The MLP is mildly overconfident, and temperature scaling fixes it.** ECE drops from 0.026 to 0.009, and NLL and Brier improve too. The bootstrap intervals for all three improvements exclude 0. Accuracy stays the same, but that is expected and not a finding: dividing logits by T never changes the predicted class.
+2. **Averaging the two models works just as well, without needing a calibration set.** The temperature-scaled MLP and the ensemble do not differ on any metric (all three intervals include 0).
+3. **Looking only at ECE would pick the wrong model.** Logistic regression has the lowest ECE, but clearly worse NLL and Brier than the temperature-scaled MLP (both intervals exclude 0), because it is less accurate. ECE only measures the binned gap between confidence and accuracy, while NLL and Brier also reward getting the answer right.
+4. **Training choices did a lot of the work before temperature scaling.** Picking the MLP epoch by validation NLL (early stopping) and using stronger regularisation for logistic regression removed most of the overconfidence. Our first baseline MLP, trained for a fixed 20 epochs, had a validation ECE of 0.066. Its validation NLL starts rising after epoch 3 to 6 while accuracy stays flat.
+5. **A calibrated model can still be confidently wrong.** Both models make some validation errors with near-certainty, for example image #26288, an automobile called a truck at 99.7%. Temperature scaling barely changes the risk-coverage curve. It rescales how confident the model is overall, but the images it is most confident about stay mostly the same.
 
-From the repository root, create a Python environment:
+Main differences (test set, A − B, 95% bootstrap interval; positive means A is worse):
+
+| Comparison | ECE | NLL | Brier |
+|---|---|---|---|
+| MLP − MLP + temperature | +0.017 [+0.009, +0.022] | +0.012 [+0.009, +0.015] | +0.002 [+0.001, +0.003] |
+| MLP − ensemble | +0.018 [+0.011, +0.021] | +0.010 [+0.006, +0.015] | +0.002 [+0.000, +0.004] |
+| MLP + temperature − ensemble | +0.001 [−0.005, +0.006] | −0.002 [−0.005, +0.001] | +0.000 [−0.001, +0.002] |
+| MLP + temperature − logistic regression | +0.002 [−0.004, +0.007] | −0.021 [−0.026, −0.015] | −0.010 [−0.013, −0.007] |
+
+Extension (selective prediction): if we keep only the 50% most confident test images, accuracy is 0.993 for the MLP, 0.993 with temperature scaling, 0.988 for logistic regression and 0.990 for the ensemble. The full curve is in `outputs/figures/B_risk_coverage.png`.
+
+All numbers are also in `outputs/results_test.json`.
+
+## How to run
+
+From the repository root, install the exact library versions of the official run. The second line installs Jupyter, which you need to open the notebook; skip it if you already have Jupyter or VS Code with the Python and Jupyter extensions.
 
 ```bash
-python -m venv .venv
+pip install -r requirements.txt
+pip install jupyter
 ```
 
-Activate it with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Then run:
+Then open `combined_notebook.ipynb` and choose *Run All*. It runs the whole pipeline in about half a minute of compute on a laptop CPU. It also works in Google Colab, where the first cell clones this repository before anything else.
 
-```bash
-python -m pip install jupyterlab torch torchvision numpy scipy scikit-learn matplotlib
-python -m jupyterlab
-```
+The notebook's first cell runs `get_data.py`, so the data is downloaded automatically; you only need to run `python get_data.py` yourself if you want to download it in advance. It fetches three files into the right folders, skips any that are already there, and checks them:
 
-Open [`first_baseline_run.ipynb`](first_baseline_run.ipynb) and run it from the top. You can skip the `%pip install` cell if you've already installed the packages above. The first run downloads CIFAR-10 (about 170 MB) and the ImageNet weights for ResNet-18 (about 45 MB) through torchvision. It saves the dataset in `data/` and the feature arrays in `features/`. If you share the feature cache, copy both `train.npy` and `test.npy`. Keep the dataset, features, and virtual environment out of Git.
+- `features/train.npy` (50,000 × 512) and `features/test.npy` (10,000 × 512): the ResNet-18 features, extracted once and shared, so every model uses exactly the same inputs and nobody has to rerun the ResNet.
+- `data/cifar-10-python.tar.gz`: a copy of the official CIFAR-10 archive, used for the labels and for showing images. It is checked against the official MD5 checksum `c58f30108f718f92721af3b95e74349a`, so it is byte-for-byte the original.
 
-Use the saved [split file](outputs/splits_seed0.npz) to keep the same image IDs and row order. We use 40,000 CIFAR-10 training images to fit the scaler and classifiers, 5,000 for validation, and 5,000 for temperature scaling. The official 10,000-image test set is for the final comparison.
+All three are hosted on Dropbox. The training features (102 MB) are over GitHub's 100 MB file limit, and datasets should not be committed to the repository anyway. The CIFAR-10 archive is mirrored because the original server at the University of Toronto is very slow: downloading the 170 MB archive from it took over 10 minutes for us.
 
-- **Section 7** checks the metric calculations on a two-example toy case. ECE uses 15 equal-width confidence bins. Brier sums over classes before averaging over images, and baseline NLL uses a probability floor of `1e-12`.
-- **Section 8** puts together the ensemble and prints the table above.
-- **Section 9** makes the [validation reliability diagrams](outputs/reliability_val.png). The numbers on the bars show how many predictions fell in each bin.
-- **Section 10** saves the [validation predictions](outputs/val_probs_seed0.npz) with the MLP logits, both models' probabilities, and the labels.
+The features were extracted in `first_baseline_run.ipynb` (Cell 3): torchvision's `ResNet18_Weights.IMAGENET1K_V1` with the final layer removed, images resized from 32 × 32 to 224 × 224, ImageNet normalisation.
 
-## Baseline settings and runtime
+## Data roles
 
-We used torchvision's `ResNet18_Weights.IMAGENET1K_V1`, resized images to 224 × 224, and applied ImageNet normalization. We fit the feature scaler on the fit split. Logistic regression used `C=1.0` and `max_iter=2000`. The MLP has one hidden layer with 256 ReLU units and trained for 20 epochs with Adam (learning rate `1e-3`, weight decay `1e-4`, batch size 256).
+The split file `outputs/splits_seed0.npz` is in git. Its keys `fit`, `val` and `cal` hold indices into the official CIFAR-10 training set (stratified, seed 0).
 
-The saved notebook shows one run on Apple Silicon. Feature extraction took 2.1 minutes on MPS. Both classifiers trained on CPU and each took about 2 seconds. It used Python 3.14, PyTorch 2.11.0, torchvision 0.26.0, NumPy 2.5.4, scikit-learn 1.8.0, SciPy 1.17.1, and Matplotlib 3.11.2. The exact chip model and any failed runs still need to be recorded for the final compute report.
+| Set | Size | Used for |
+|---|---:|---|
+| Fit | 40,000 | training both models; the feature scaler is fitted on this split only |
+| Validation | 5,000 | choosing the MLP candidate and epoch, choosing C, failure cases |
+| Calibration | 5,000 | fitting the temperature T |
+| Test | 10,000 (official) | final evaluation only, once, after all settings were frozen |
+
+## Settings
+
+- **MLP:** 512 → hidden → 10 with ReLU, Adam (learning rate 1e-3, weight decay 1e-4), batch 256, 20 epochs, trained on the CPU so the same seed gives the same result on any machine. Grid: 256 units, 512 units, 256 units with dropout 0.2. For each candidate we keep the epoch with the lowest validation NLL. **Selected: 256 units with dropout 0.2, epoch 6 (validation NLL 0.340).** Checkpoint: `outputs/mlp_selected_checkpoint.pt` (weights, configuration and the scaler's mean and scale).
+- **Logistic regression:** scikit-learn `LogisticRegression` (lbfgs, `max_iter=2000`) on the same scaled features. Grid C ∈ {0.001, 0.003, 0.01, 0.1, 1}, chosen by validation NLL. **Selected: C = 0.01.** The first grid (0.01 to 1) had its best value at the edge, so we extended it; NLL now rises on both sides of 0.01.
+- **Ensemble:** average of the MLP and logistic regression probabilities (same class order 0 to 9, checked).
+- **Temperature scaling:** one T > 0 fitted on the calibration set by minimising the MLP's NLL (bounded search over log T). **T = 1.235.** On the calibration set, ECE goes from 0.024 to 0.011.
+- **Metrics** (`metrics.py`, shared by all notebooks):
+  - ECE: top-label, 15 equal-width bins on [0, 1], each bin weighted by its share of examples; bin counts are shown in the reliability diagrams.
+  - Brier: sum over the 10 classes of (probability − one-hot label)², averaged over examples (range 0 to 2; we do not divide by the number of classes).
+  - NLL: natural log, averaged over examples; computed from logits for the MLP, otherwise from probabilities with a floor of 1e-12.
+  - `python metrics.py` checks every metric against a hand-worked example, and the notebook also checks NLL and accuracy against scikit-learn.
+- **Seed:** 0 everywhere (Python, NumPy, PyTorch, the bootstrap).
+
+## What produces what
+
+All of these come from `combined_notebook.ipynb`:
+
+| Section | Output |
+|---|---|
+| 1 Metric checks | hand-worked and scikit-learn checks |
+| 3 MLP | MLP grid table; `outputs/mlp_{val,cal,test}_logits.npy`, `mlp_{val,cal,test}_probs.npy`, `mlp_selected_checkpoint.pt` |
+| 4 Logistic regression and ensemble | C grid table, validation table; `logreg_*_probs.npy`, `ens_*_probs.npy`; `outputs/figures/B_validation_examples.png` |
+| 5 Temperature scaling | `outputs/temperature.json`, `mlp_ts_*_probs.npy` |
+| 6 Test evaluation | results table, bootstrap differences; `outputs/figures/C_reliability_mlp_before_after_test.png` |
+| 7 Risk-coverage | `outputs/figures/B_risk_coverage.png`, coverage table |
+| 8 Summary | `outputs/results_test.json` (results, settings, environment, runtimes) |
+
+The role notebooks `A_mlp_data_preparation_and_training.ipynb`, `B_logreg_ensemble.ipynb` and `C_metrics_temperature.ipynb` contain the same steps as they were developed, and `first_baseline_run.ipynb` contains the feature extraction and the first baseline.
+
+## Compute report
+
+- **Hardware for the official run:** MacBook Air M4 (16 GB), macOS, CPU. Python 3.14.8, PyTorch 2.11.0, NumPy 2.5.4, scikit-learn 1.8.0, SciPy 1.17.1; exact versions in `requirements.txt`. No cluster was used.
+- **Runtime of the official run (`combined_notebook.ipynb`):** MLP grid (3 candidates × 20 epochs) 6.8 s, logistic regression grid (5 values) 6.8 s, test evaluation with 1,000 bootstrap resamples 9.1 s.
+- **One-off feature extraction:** 2.1 min for all 60,000 images on the same Mac's GPU (MPS), in `first_baseline_run.ipynb`.
+- **All runs, including discarded ones:** see `compute_log.md`. In short: a first baseline with fixed settings; the logistic regression grid on Linux and on the Mac (identical selection, probabilities equal up to about 1e-9); the extended C grid; an MLP run on Google Colab (GPU), replaced by a CPU rerun on the Mac for reproducibility; dry runs of the evaluation code on validation data; and the final combined run.
+- **Reproducibility:** rerunning `combined_notebook.ipynb` on the same machine reproduced every saved prediction file byte for byte. On other machines, results can differ in about the 4th to 6th decimal place because of floating-point differences between maths libraries.
+
+## Limitations
+
+- We trained with one seed only. The intervals cover which test images we happened to get, not what would change if we retrained the models.
+- ECE depends on the binning. For well-calibrated models the interval sits mostly above the point value, because resampling noise tends to make the binned gaps larger, not smaller.
+- NLL and Brier also reward accuracy, so they are not pure calibration measures.
+- The ResNet-18 backbone was pretrained on ImageNet, which may contain images similar to CIFAR-10.
+- All results are in-distribution. Calibration under dataset shift (for example CIFAR-10-C) was not tested.
+
+## Reference
+
+Guo, Pleiss, Sun and Weinberger. *On Calibration of Modern Neural Networks.* ICML 2017.
+
+Libraries: PyTorch and torchvision (ResNet-18 weights), scikit-learn, NumPy, SciPy, Matplotlib.

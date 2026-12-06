@@ -26,11 +26,11 @@ Lower is better for ECE, NLL and Brier. Intervals are bootstrap intervals over t
 
 **What we found**
 
-1. **The MLP is mildly overconfident, and temperature scaling fixes it.** ECE drops from 0.026 to 0.009, and NLL and Brier improve too. The bootstrap intervals for all three improvements exclude 0. Accuracy stays the same, but that is expected and not a finding: dividing logits by T never changes the predicted class.
-2. **Averaging the two models works just as well, without needing a calibration set.** The temperature-scaled MLP and the ensemble do not differ on any metric (all three intervals include 0).
+1. **The MLP is mildly overconfident, and temperature scaling reduces the overconfidence.** ECE drops from 0.026 to 0.009, and NLL and Brier improve too. The bootstrap intervals for all three improvements exclude 0. Accuracy stays the same, but that is expected and not a finding: dividing logits by T never changes the predicted class.
+2. **The ensemble matched the temperature-scaled MLP, without needing a calibration set.** We found no difference between them on any metric (all three intervals include 0). This does not show that they are equivalent, only that our test set cannot tell them apart.
 3. **Looking only at ECE would pick the wrong model.** Logistic regression has the lowest ECE, but clearly worse NLL and Brier than the temperature-scaled MLP (both intervals exclude 0), because it is less accurate. ECE only measures the binned gap between confidence and accuracy, while NLL and Brier also reward getting the answer right.
 4. **Training choices did a lot of the work before temperature scaling.** Picking the MLP epoch by validation NLL (early stopping) and using stronger regularisation for logistic regression removed most of the overconfidence. Our first baseline MLP, trained for a fixed 20 epochs, had a validation ECE of 0.066. Its validation NLL starts rising after epoch 3 to 6 while accuracy stays flat.
-5. **A calibrated model can still be confidently wrong.** Both models make some validation errors with near-certainty, for example image #26288, an automobile called a truck at 99.7%. Temperature scaling barely changes the risk-coverage curve. It rescales how confident the model is overall, but the images it is most confident about stay mostly the same.
+5. **A calibrated model can still be confidently wrong.** Both models make some validation errors with near-certainty, for example image #26288, an automobile called a truck at 99.7%. Temperature scaling barely changes the risk-coverage curve. It keeps each image's predicted class but can slightly reorder confidences across images: at 50% coverage, 37 of the 5,000 kept test images change and accuracy moves from 99.28% to 99.30%.
 
 Main differences (test set, A − B, 95% bootstrap interval; positive means A is worse):
 
@@ -78,7 +78,7 @@ The split file `outputs/splits_seed0.npz` is in git. Its keys `fit`, `val` and `
 
 ## Settings
 
-- **MLP:** 512 → hidden → 10 with ReLU, Adam (learning rate 1e-3, weight decay 1e-4), batch 256, 20 epochs, trained on the CPU so the same seed gives the same result on any machine. Grid: 256 units, 512 units, 256 units with dropout 0.2. For each candidate we keep the epoch with the lowest validation NLL. **Selected: 256 units with dropout 0.2, epoch 6 (validation NLL 0.340).** Checkpoint: `outputs/mlp_selected_checkpoint.pt` (weights, configuration and the scaler's mean and scale).
+- **MLP:** 512 → hidden → 10 with ReLU, Adam (learning rate 1e-3, weight decay 1e-4), batch 256, 20 epochs, trained on the CPU for determinism. Grid: 256 units, 512 units, 256 units with dropout 0.2. For each candidate we keep the epoch with the lowest validation NLL. **Selected: 256 units with dropout 0.2, epoch 6 (validation NLL 0.340).** Checkpoint: `outputs/mlp_selected_checkpoint.pt` (weights, configuration and the scaler's mean and scale).
 - **Logistic regression:** scikit-learn `LogisticRegression` (lbfgs, `max_iter=2000`) on the same scaled features. Grid C ∈ {0.001, 0.003, 0.01, 0.1, 1}, chosen by validation NLL. **Selected: C = 0.01.** The first grid (0.01 to 1) had its best value at the edge, so we extended it; NLL now rises on both sides of 0.01.
 - **Ensemble:** average of the MLP and logistic regression probabilities (same class order 0 to 9, checked).
 - **Temperature scaling:** one T > 0 fitted on the calibration set by minimising the MLP's NLL (bounded search over log T). **T = 1.235.** On the calibration set, ECE goes from 0.024 to 0.011.
@@ -103,15 +103,15 @@ All of these come from `combined_notebook.ipynb`:
 | 7 Risk-coverage | `outputs/figures/B_risk_coverage.png`, coverage table |
 | 8 Summary | `outputs/results_test.json` (results, settings, environment, runtimes) |
 
-The role notebooks `A_mlp_data_preparation_and_training.ipynb`, `B_logreg_ensemble.ipynb` and `C_metrics_temperature.ipynb` contain the same steps as they were developed, and `first_baseline_run.ipynb` contains the feature extraction and the first baseline.
+The role notebooks `A_mlp_data_preparation_and_training.ipynb`, `B_logreg_ensemble.ipynb` and `C_metrics_temperature.ipynb` contain the same steps as they were developed, and `first_baseline_run.ipynb` contains the feature extraction (section "2. First Baseline Run", step "3. features from the frozen ResNet-18") and the first baseline.
 
 ## Compute report
 
 - **Hardware for the official run:** MacBook Air M4 (16 GB), macOS, CPU. Python 3.14.8, PyTorch 2.11.0, NumPy 2.5.4, scikit-learn 1.8.0, SciPy 1.17.1; exact versions in `requirements.txt`. No cluster was used.
 - **Runtime of the official run (`combined_notebook.ipynb`):** MLP grid (3 candidates × 20 epochs) 6.8 s, logistic regression grid (5 values) 6.8 s, test evaluation with 1,000 bootstrap resamples 9.1 s.
-- **One-off feature extraction:** 2.1 min for all 60,000 images on the same Mac's GPU (MPS), in `first_baseline_run.ipynb`.
+- **One-off feature extraction:** 2.1 min for all 60,000 images on the same Mac's GPU (MPS), in `first_baseline_run.ipynb` (step "3. features from the frozen ResNet-18").
 - **All runs, including discarded ones:** see `compute_log.md`. In short: a first baseline with fixed settings; the logistic regression grid on Linux and on the Mac (identical selection, probabilities equal up to about 1e-9); the extended C grid; an MLP run on Google Colab (GPU), replaced by a CPU rerun on the Mac for reproducibility; dry runs of the evaluation code on validation data; and the final combined run.
-- **Reproducibility:** rerunning `combined_notebook.ipynb` on the same machine reproduced every saved prediction file byte for byte. On other machines, results can differ in about the 4th to 6th decimal place because of floating-point differences between maths libraries.
+- **Reproducibility:** rerunning `combined_notebook.ipynb` on the same machine reproduced every saved prediction file byte for byte. A rerun on Linux (CPU, seed 0) selected the same models (MLP with 256 units and dropout, epoch 6; logistic regression C = 0.01), and all 12 bootstrap intervals agreed on whether they include 0. Individual values can still differ slightly between machines (for example, test ECE after temperature scaling was 0.006 on Linux and 0.009 on the Mac) because of floating-point differences between maths libraries. All reported numbers come from the official Mac run.
 
 ## Limitations
 
